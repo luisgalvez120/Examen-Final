@@ -1,146 +1,126 @@
-# Lista global para almacenar los diccionarios de libros
-COLECCION_LIBROS = []
+# Lista global para almacenar los diccionarios de empleados
+EMPLEADOS = []
 
-# --- Funciones de Utilidad y Validación ---
+# Ponderaciones de las competencias
+PESOS = [0.30, 0.30, 0.20, 0.20] # Calidad, Productividad, Comunicación, Puntualidad
 
-def validar_numero(mensaje, es_entero=True, positivo=False):
-    """Solicita y valida números (enteros o flotantes) según las reglas."""
+# --- Funciones Esenciales ---
+
+def validar_puntaje(msg):
+    """Solicita y valida puntajes entre 0 y 100."""
     while True:
         try:
-            if es_entero:
-                valor = int(input(mensaje))
+            p = int(input(msg))
+            if 0 <= p <= 100:
+                return p
             else:
-                valor = float(input(mensaje))
-            
-            # Validación de precio (> 0) o stock (>= 0)
-            if positivo and valor <= 0:
-                print("⚠️ Error: El valor debe ser mayor a 0 (Precio).")
-            elif not positivo and valor < 0:
-                print("⚠️ Error: El stock no puede ser negativo.")
-            else:
-                return valor
+                print("⚠️ Error: El puntaje debe ser de 0 a 100.")
         except ValueError:
-            print("⚠️ Error: Ingrese un número válido.")
+            print("⚠️ Error: Ingrese un número entero.")
 
-def verificar_isbn_unico(isbn):
-    """Verifica si el ISBN ya existe en la colección."""
-    for libro in COLECCION_LIBROS:
-        if libro["isbn"] == isbn:
-            return False
-    return True
+def calcular_ponderado(puntajes):
+    """Calcula el puntaje final con la ponderación definida."""
+    # Puntajes (tupla): (Calidad, Productividad, Comunicación, Puntualidad)
+    final = sum(p * w for p, w in zip(puntajes, PESOS))
+    return round(final, 2)
 
-# --- Funciones Principales ---
+def clasificar(puntaje):
+    """Determina la clasificación del desempeño."""
+    if puntaje >= 90:
+        return "Sobresaliente"
+    elif 70 <= puntaje <= 89:
+        return "Cumple Expectativas"
+    else:
+        return "Necesita Mejora"
 
-def ingresar_datos_libros():
-    """Registra la cantidad de títulos y luego los datos de cada libro."""
+# --- Proceso Principal ---
+
+def iniciar_evaluacion():
+    """Ejecuta el registro de datos, cálculos y generación de reportes."""
     while True:
         try:
-            total_titulos = int(input("Ingrese la cantidad total de títulos a registrar: "))
-            if total_titulos > 0:
+            total = int(input("Ingrese la cantidad total de empleados a evaluar: "))
+            if total > 0:
                 break
             else:
-                print("La cantidad de títulos debe ser positiva.")
+                print("La cantidad debe ser positiva.")
         except ValueError:
             print("Ingrese un número entero válido.")
-
-    print("\n--- INICIO DE REGISTRO DE TÍTULOS ---")
     
-    for i in range(total_titulos):
-        print(f"\n[Título {i+1} de {total_titulos}]")
+    print("\n--- REGISTRO DE DATOS ---")
+    
+    for i in range(total):
+        print(f"\n[Empleado {i+1}]")
         
-        # Validación de ISBN único
-        while True:
-            isbn = input("Código ISBN (único): ").strip()
-            if verificar_isbn_unico(isbn):
-                break
-            else:
-                print("⚠️ Error: Este ISBN ya está registrado. Ingrese uno diferente.")
-
-        titulo = input("Título del libro: ").strip()
-        genero = input("Género (ej. Ficción, Historia): ").strip()
+        # 1. Registro de datos básicos
+        codigo = input("Código (único): ")
+        nombre = input("Nombre completo: ")
+        departamento = input("Departamento: ")
         
-        # Almacenar datos básicos en una tupla (cumple con la consideración técnica)
-        datos_basicos = (isbn, titulo, genero) 
+        # 2. Ingreso y validación de 4 puntajes (guardados en tupla)
+        p_calidad = validar_puntaje("  > Calidad (30%): ")
+        p_productividad = validar_puntaje("  > Productividad (30%): ")
+        p_comunicacion = validar_puntaje("  > Comunicación (20%): ")
+        p_puntualidad = validar_puntaje("  > Puntualidad (20%): ")
         
-        precio = validar_numero("Precio de reposición (S/ > 0): S/", es_entero=False, positivo=True)
-        stock = validar_numero("Stock disponible (>= 0): ", es_entero=True, positivo=False)
+        puntajes_comp = (p_calidad, p_productividad, p_comunicacion, p_puntualidad) # Tupla
         
-        # Almacenamiento como diccionario en la lista global
-        COLECCION_LIBROS.append({
-            "isbn": datos_basicos[0],
-            "titulo": datos_basicos[1],
-            "genero": datos_basicos[2],
-            "precio": precio,
-            "stock": stock
+        # 3. Cálculo y clasificación
+        puntaje_final = calcular_ponderado(puntajes_comp)
+        clasificacion = clasificar(puntaje_final)
+        
+        # 4. Almacenamiento (lista de diccionarios)
+        EMPLEADOS.append({
+            "codigo": codigo,
+            "nombre": nombre,
+            "departamento": departamento,
+            "puntaje_final": puntaje_final,
+            "clasificacion": clasificacion
         })
     
-    print("\n--- REGISTRO DE TÍTULOS COMPLETADO ---")
+    generar_reporte()
 
-def generar_reporte_y_estadisticas():
-    """Genera el reporte detallado, calcula el valor total y las estadísticas."""
-    if not COLECCION_LIBROS:
-        print("\nNo hay libros registrados para generar el reporte.")
+def generar_reporte():
+    """Muestra el reporte tabulado y las estadísticas."""
+    if not EMPLEADOS:
+        print("\nNo hay empleados registrados.")
         return
 
-    valor_total_coleccion = 0.0
-    valor_por_genero = {}
+    # --- REPORTE TABULADO ---
+    print("\n" + "="*55)
+    print("      📊 REPORTE DE EVALUACIÓN DE DESEMPEÑO")
+    print("="*55)
+    print(f"{'CÓDIGO':<10} {'NOMBRE COMPLETO':<25} {'PUNTAJE':<8} {'CLASIFICACIÓN':<12}")
+    print("-" * 55)
     
-    # Variables para estadísticas
-    libro_max_valor = None
-    libro_min_valor = None
+    for emp in EMPLEADOS:
+        # Se asegura que la clasificación se recorte si es muy larga para mantener el formato
+        clase_corta = emp['clasificacion'][:11] 
+        print(f"{emp['codigo']:<10} {emp['nombre']:<25} {emp['puntaje_final']:<8.2f} {clase_corta:<12}")
+    
+    print("="*55)
 
-    # --- REPORTE DETALLADO ---
-    print("\n" + "="*95)
-    print("                              📚 REPORTE DE INVENTARIO DE LA COLECCIÓN")
-    print("="*95)
-    print(f"{'ISBN':<15} {'TÍTULO':<25} {'GÉNERO':<15} {'PRECIO (S/)':<10} {'STOCK':<5} {'VALOR TOTAL (S/)':<15}")
-    print("-" * 95)
+    # --- ESTADÍSTICAS ---
     
-    for libro in COLECCION_LIBROS:
-        # Cálculo del valor total del título
-        valor_titulo = libro["precio"] * libro["stock"]
-        
-        # 1. Reporte tabulado
-        print(f"{libro['isbn']:<15} {libro['titulo']:<25.25} {libro['genero']:<15.15} {libro['precio']:<10.2f} {libro['stock']:<5} {valor_titulo:<15.2f}")
-        
-        # 2. Acumulación para estadísticas
-        valor_total_coleccion += valor_titulo
-        
-        # Acumular valor por género
-        genero = libro["genero"]
-        valor_por_genero[genero] = valor_por_genero.get(genero, 0) + valor_titulo
-        
-        # Determinar libro con mayor y menor valor individual
-        if libro_max_valor is None or valor_titulo > libro_max_valor['valor']:
-            libro_max_valor = {"titulo": libro['titulo'], "valor": valor_titulo}
-        
-        if libro_min_valor is None or valor_titulo < libro_min_valor['valor']:
-            libro_min_valor = {"titulo": libro['titulo'], "valor": valor_titulo}
+    conteo_categorias = {"Sobresaliente": 0, "Cumple Expectativas": 0, "Necesita Mejora": 0}
+    
+    for emp in EMPLEADOS:
+        conteo_categorias[emp['clasificacion']] += 1
 
-    print("="*95)
+    # Ordenar para obtener el máximo y mínimo
+    empleados_ordenados = sorted(EMPLEADOS, key=lambda e: e['puntaje_final'])
+    
+    print("\n--- 📈 ESTADÍSTICAS CLAVE ---")
+    
+    print("**Total por Categoría:**")
+    for cat, count in conteo_categorias.items():
+        print(f"- {cat:<20}: {count} empleados")
 
-    # --- ESTADÍSTICAS FINALES ---
-    print("\n--- 📊 ESTADÍSTICAS DEL INVENTARIO ---")
-    
-    # a) Valor total de la colección
-    print(f"💰 Valor Total de la Colección: S/{valor_total_coleccion:,.2f}")
-    
-    # b) Género con mayor valor en inventario
-    if valor_por_genero:
-        genero_max_valor = max(valor_por_genero, key=valor_por_genero.get)
-        print(f"⭐ Género con Mayor Valor: {genero_max_valor} (S/{valor_por_genero[genero_max_valor]:,.2f})")
-    
-    # c) Título con mayor y menor valor individual
-    if libro_max_valor:
-        print(f"\n**Valor Individual por Título**")
-        print(f"🥇 Mayor Valor: {libro_max_valor['titulo']} (S/{libro_max_valor['valor']:,.2f})")
-        print(f"📉 Menor Valor: {libro_min_valor['titulo']} (S/{libro_min_valor['valor']:,.2f})")
-    
-    print("-" * 40)
+    print("\n**Puntuaciones Extremas:**")
+    print(f"🥇 Más Alto: {empleados_ordenados[-1]['nombre']} ({empleados_ordenados[-1]['puntaje_final']:.2f})")
+    print(f"📉 Más Bajo: {empleados_ordenados[0]['nombre']} ({empleados_ordenados[0]['puntaje_final']:.2f})")
+    print("-" * 30)
 
-# --- Ejecución del Programa Principal ---
-
+# Iniciar el programa
 if __name__ == "__main__":
-    print("Sistema Básico de Inventario - Biblioteca Municipal")
-    ingresar_datos_libros()
-    generar_reporte_y_estadisticas()
+    iniciar_evaluacion()
